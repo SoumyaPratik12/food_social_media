@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 600" role="img" aria-labelledby="title desc">
+  <title id="title">World Food Map</title>
+  <desc id="desc">Simplified world map with India highlighted for dish origins.</desc>
+  <rect width="1200" height="600" fill="#f8fafc" />
+
+  <g fill="#cbd5e1">
+    <path d="M90 190l70-40 110-5 80 35 40 55-20 40-55 15-45 50-80 10-65-35-35-65z" />
+    <path d="M290 385l40-15 35 30-15 50-35 20-40-30z" />
+    <path d="M460 170l85-25 110 15 95-15 90 35-10 40-70 25-60 15-45 55-40 20-75 5-40-30-30-65z" />
+    <path d="M665 350l45-20 60 20 35 40-35 55-55 20-40-25-20-45z" />
+    <path d="M845 220l95-15 120 20 75 45-5 50-65 25-85-10-80 15-50-35 20-40z" />
+    <path d="M985 385l50-10 45 20 25 40-30 35-55 5-40-25z" />
+  </g>
+
+  <g fill="#f97316">
+    <ellipse cx="790" cy="290" rx="18" ry="22" />
+  </g>
+
+  <g stroke="#f97316" stroke-width="2" fill="none">
+    <path d="M790 268v-38" />
+    <path d="M790 312v42" />
+    <path d="M772 290h-40" />
+    <path d="M808 290h44" />
+  </g>
+</svg>

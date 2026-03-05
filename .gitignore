@@ -1,0 +1,32 @@
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+.mypy_cache/
+
+# Node
+node_modules/
+dist/
+npm-debug.log*
+
+# Env files
+.env
+.env.*
+!.env.example
+!.env.production.example
+
+# Runtime data
+backend/uploads/*
+!backend/uploads/.gitkeep
+
+# Coverage / reports
+.coverage
+coverage/
+htmlcov/
