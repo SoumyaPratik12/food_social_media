@@ -107,3 +107,54 @@ def test_create_recipe_with_structured_schema_and_like(client):
     like_response = client("POST", f"/recipes/{recipe_id}/like")
     assert like_response.status_code == 200
     assert like_response.json()["likes_count"] >= 1
+
+
+def test_recipe_book_discovery_and_detail(client):
+    list_response = client("GET", "/recipe-books?section=featured&limit=5&offset=0")
+    assert list_response.status_code == 200
+    books = list_response.json()
+    assert len(books) >= 1
+
+    first_book_id = books[0]["id"]
+    detail_response = client("GET", f"/recipe-books/{first_book_id}")
+    assert detail_response.status_code == 200
+    detail = detail_response.json()
+    assert "recipes" in detail
+    assert detail["total_recipes"] >= 1
+
+
+def test_creator_recipe_book_flow_add_save_and_cooking_mode(client):
+    create_response = client(
+        "POST",
+        "/recipe-books",
+        json={
+            "creator_id": 1,
+            "title": "Creator Test Book",
+            "description": "Test creator flow for recipe books.",
+            "cuisine_or_theme": "Creator Collection",
+            "cover_image_path": "/dish-images/default.jpg",
+        },
+    )
+    assert create_response.status_code == 201
+    book_id = create_response.json()["id"]
+
+    recipe_id = client("GET", "/recipes?limit=1&offset=0").json()[0]["id"]
+    add_response = client(
+        "POST",
+        f"/recipe-books/{book_id}/recipes",
+        json={"creator_id": 1, "recipe_id": recipe_id},
+    )
+    assert add_response.status_code == 201
+    assert len(add_response.json()["recipes"]) >= 1
+
+    save_response = client(
+        "POST",
+        f"/recipe-books/{book_id}/save",
+        json={"user_id": 2},
+    )
+    assert save_response.status_code == 200
+    assert save_response.json()["saves_count"] >= 1
+
+    cooking_response = client("GET", f"/recipe-books/{book_id}/recipes/{recipe_id}/cooking-mode")
+    assert cooking_response.status_code == 200
+    assert set(cooking_response.json().keys()) == {"steps", "prep_time", "cook_time", "serving_size"}

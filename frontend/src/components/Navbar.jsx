@@ -22,8 +22,8 @@ export default function Navbar() {
           <NavLink to="/" className={navLinkClass} end>
             Home
           </NavLink>
-          <NavLink to="/menu-builder" className={navLinkClass}>
-            Menu Builder
+          <NavLink to="/recipe-books" className={navLinkClass}>
+            Recipe Books
           </NavLink>
         </nav>
       </div>

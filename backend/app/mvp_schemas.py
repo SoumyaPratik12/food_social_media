@@ -150,3 +150,107 @@ class MenuBuilderOut(BaseModel):
     starter: RecipeListOut
     main: RecipeListOut
     dessert: RecipeListOut
+
+
+class RecipeBookCreateIn(BaseModel):
+    creator_id: int = Field(ge=1)
+    title: str = Field(min_length=1, max_length=200)
+    description: str = Field(min_length=1, max_length=2000)
+    cuisine_or_theme: str = Field(min_length=1, max_length=100)
+    cover_image_path: str | None = Field(default=None, max_length=500)
+
+    @field_validator("title", "description", "cuisine_or_theme")
+    @classmethod
+    def validate_book_strings(cls, value: str) -> str:
+        clean_value = value.strip()
+        if not clean_value:
+            raise ValueError("Field cannot be empty")
+        return clean_value
+
+    @field_validator("cover_image_path")
+    @classmethod
+    def validate_cover_image_path(cls, value: str | None) -> str | None:
+        if value is None:
+            return value
+        clean_value = value.strip()
+        return clean_value or None
+
+
+class RecipeBookUpdateIn(BaseModel):
+    creator_id: int = Field(ge=1)
+    title: str | None = Field(default=None, min_length=1, max_length=200)
+    description: str | None = Field(default=None, min_length=1, max_length=2000)
+    cuisine_or_theme: str | None = Field(default=None, min_length=1, max_length=100)
+    cover_image_path: str | None = Field(default=None, max_length=500)
+
+    @field_validator("title", "description", "cuisine_or_theme")
+    @classmethod
+    def validate_optional_strings(cls, value: str | None) -> str | None:
+        if value is None:
+            return value
+        clean_value = value.strip()
+        if not clean_value:
+            raise ValueError("Field cannot be empty")
+        return clean_value
+
+    @field_validator("cover_image_path")
+    @classmethod
+    def validate_optional_cover_image_path(cls, value: str | None) -> str | None:
+        if value is None:
+            return value
+        clean_value = value.strip()
+        return clean_value or None
+
+
+class RecipeBookRecipeAddIn(BaseModel):
+    creator_id: int = Field(ge=1)
+    recipe_id: int = Field(ge=1)
+    position: int | None = Field(default=None, ge=1, le=5000)
+
+
+class RecipeBookRecipeRemoveIn(BaseModel):
+    creator_id: int = Field(ge=1)
+
+
+class RecipeBookReorderIn(BaseModel):
+    creator_id: int = Field(ge=1)
+    recipe_ids: list[int] = Field(min_length=1, max_length=5000)
+
+
+class RecipeBookSaveIn(BaseModel):
+    user_id: int = Field(ge=1)
+
+
+class RecipeBookOut(BaseModel):
+    id: int
+    creator_id: int
+    creator_name: str
+    title: str
+    description: str
+    cuisine_or_theme: str
+    cover_image_path: str | None = None
+    likes_count: int
+    saves_count: int
+    total_recipes: int
+    created_at: datetime
+
+
+class RecipeBookRecipeOut(BaseModel):
+    position: int
+    recipe: RecipeListOut
+
+
+class RecipeBookDetailOut(RecipeBookOut):
+    recipes: list[RecipeBookRecipeOut] = Field(default_factory=list)
+
+
+class RecipeBookSaveOut(BaseModel):
+    recipe_book_id: int
+    saves_count: int
+    message: str
+
+
+class RecipeBookLikeOut(BaseModel):
+    recipe_book_id: int
+    likes_count: int
+    message: str

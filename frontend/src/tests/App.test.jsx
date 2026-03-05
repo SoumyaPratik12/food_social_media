@@ -26,7 +26,7 @@ describe("App routing", () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByText(/cook with clarity, not distraction/i)).toBeInTheDocument();
+      expect(screen.getByText(/discover recipes and discover taste/i)).toBeInTheDocument();
       expect(screen.getByText(/featured dish of the day/i)).toBeInTheDocument();
     });
   });
@@ -39,7 +39,7 @@ describe("App routing", () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByText(/cook with clarity, not distraction/i)).toBeInTheDocument();
+      expect(screen.getByText(/discover recipes and discover taste/i)).toBeInTheDocument();
       expect(screen.getByText(/featured dish of the day/i)).toBeInTheDocument();
     });
   });

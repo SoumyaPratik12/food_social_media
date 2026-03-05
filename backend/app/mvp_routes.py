@@ -9,12 +9,22 @@ from sqlalchemy import func, text
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.mvp_models import Recipe, User
+from app.mvp_models import Recipe, RecipeBook, RecipeBookEntry, SavedRecipeBook, User
 from app.mvp_schemas import (
     CookingModeOut,
     LikeOut,
     MenuBuilderIn,
     MenuBuilderOut,
+    RecipeBookCreateIn,
+    RecipeBookDetailOut,
+    RecipeBookLikeOut,
+    RecipeBookOut,
+    RecipeBookRecipeAddIn,
+    RecipeBookRecipeOut,
+    RecipeBookReorderIn,
+    RecipeBookSaveIn,
+    RecipeBookSaveOut,
+    RecipeBookUpdateIn,
     RecipeCreateIn,
     RecipeDetailOut,
     RecipeIngredientSearchOut,
@@ -49,6 +59,52 @@ def to_recipe_out(recipe: Recipe) -> RecipeListOut:
         created_at=recipe.created_at,
         author_name=recipe.author.username if recipe.author else "Unknown",
     )
+
+
+def _to_recipe_book_out(book: RecipeBook, total_recipes: int | None = None) -> RecipeBookOut:
+    entry_count = total_recipes if total_recipes is not None else len(book.entries or [])
+    return RecipeBookOut(
+        id=book.id,
+        creator_id=book.creator_id,
+        creator_name=book.creator.username if book.creator else "Unknown",
+        title=book.title,
+        description=book.description,
+        cuisine_or_theme=book.cuisine_or_theme,
+        cover_image_path=book.cover_image_path,
+        likes_count=book.likes_count,
+        saves_count=book.saves_count,
+        total_recipes=entry_count,
+        created_at=book.created_at,
+    )
+
+
+def _get_recipe_book_or_404(db: Session, book_id: int) -> RecipeBook:
+    book = db.query(RecipeBook).filter(RecipeBook.id == book_id).first()
+    if not book:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Recipe book not found")
+    return book
+
+
+def _ensure_book_owner(book: RecipeBook, creator_id: int) -> None:
+    if book.creator_id != creator_id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Only the creator can modify this recipe book",
+        )
+
+
+def _to_recipe_book_detail_out(book: RecipeBook) -> RecipeBookDetailOut:
+    recipes: list[RecipeBookRecipeOut] = []
+    for entry in sorted(book.entries or [], key=lambda item: item.position):
+        if not entry.recipe:
+            continue
+        recipes.append(
+            RecipeBookRecipeOut(
+                position=entry.position,
+                recipe=to_recipe_out(entry.recipe),
+            )
+        )
+    return RecipeBookDetailOut(**_to_recipe_book_out(book, total_recipes=len(recipes)).model_dump(), recipes=recipes)
 
 
 def _apply_recipe_filters(
@@ -418,6 +474,280 @@ async def create_recipe(
     db.commit()
     db.refresh(recipe)
     return to_recipe_out(recipe)
+
+
+@router.get("/recipe-books", response_model=list[RecipeBookOut])
+def list_recipe_books(
+    cuisine_or_theme: str | None = Query(default=None),
+    creator_id: int | None = Query(default=None, ge=1),
+    section: str | None = Query(default=None, pattern="^(featured|trending|regional|creator)$"),
+    limit: int = Query(default=10, ge=1, le=50),
+    offset: int = Query(default=0, ge=0),
+    db: Session = Depends(get_db),
+) -> list[RecipeBookOut]:
+    query = db.query(RecipeBook)
+
+    if cuisine_or_theme:
+        query = query.filter(RecipeBook.cuisine_or_theme.ilike(f"%{cuisine_or_theme.strip()}%"))
+    if creator_id:
+        query = query.filter(RecipeBook.creator_id == creator_id)
+
+    if section == "featured":
+        query = query.order_by((RecipeBook.likes_count + RecipeBook.saves_count).desc(), RecipeBook.created_at.desc())
+    elif section == "trending":
+        query = query.order_by(RecipeBook.saves_count.desc(), RecipeBook.likes_count.desc(), RecipeBook.created_at.desc())
+    elif section == "regional":
+        query = query.filter(RecipeBook.cuisine_or_theme.ilike("%indian%")).order_by(RecipeBook.created_at.desc())
+    else:
+        query = query.order_by(RecipeBook.created_at.desc())
+
+    books = query.offset(offset).limit(limit).all()
+    return [_to_recipe_book_out(book) for book in books]
+
+
+@router.get("/recipe-books/{book_id}", response_model=RecipeBookDetailOut)
+def get_recipe_book(book_id: int, db: Session = Depends(get_db)) -> RecipeBookDetailOut:
+    book = _get_recipe_book_or_404(db, book_id)
+    return _to_recipe_book_detail_out(book)
+
+
+@router.post("/recipe-books", response_model=RecipeBookOut, status_code=status.HTTP_201_CREATED)
+def create_recipe_book(payload: RecipeBookCreateIn, db: Session = Depends(get_db)) -> RecipeBookOut:
+    user = db.query(User).filter(User.id == payload.creator_id).first()
+    if not user:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Creator not found")
+
+    book = RecipeBook(
+        creator_id=payload.creator_id,
+        title=payload.title,
+        description=payload.description,
+        cuisine_or_theme=payload.cuisine_or_theme,
+        cover_image_path=payload.cover_image_path,
+        likes_count=0,
+        saves_count=0,
+    )
+    db.add(book)
+    db.commit()
+    db.refresh(book)
+    return _to_recipe_book_out(book, total_recipes=0)
+
+
+@router.patch("/recipe-books/{book_id}", response_model=RecipeBookOut)
+def update_recipe_book(
+    book_id: int,
+    payload: RecipeBookUpdateIn,
+    db: Session = Depends(get_db),
+) -> RecipeBookOut:
+    book = _get_recipe_book_or_404(db, book_id)
+    _ensure_book_owner(book, payload.creator_id)
+
+    if payload.title is not None:
+        book.title = payload.title
+    if payload.description is not None:
+        book.description = payload.description
+    if payload.cuisine_or_theme is not None:
+        book.cuisine_or_theme = payload.cuisine_or_theme
+    if payload.cover_image_path is not None:
+        book.cover_image_path = payload.cover_image_path
+
+    db.commit()
+    db.refresh(book)
+    return _to_recipe_book_out(book)
+
+
+@router.post("/recipe-books/{book_id}/recipes", response_model=RecipeBookDetailOut, status_code=status.HTTP_201_CREATED)
+def add_recipe_to_recipe_book(
+    book_id: int,
+    payload: RecipeBookRecipeAddIn,
+    db: Session = Depends(get_db),
+) -> RecipeBookDetailOut:
+    book = _get_recipe_book_or_404(db, book_id)
+    _ensure_book_owner(book, payload.creator_id)
+
+    recipe = db.query(Recipe).filter(Recipe.id == payload.recipe_id).first()
+    if not recipe:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Recipe not found")
+
+    duplicate = (
+        db.query(RecipeBookEntry)
+        .filter(
+            RecipeBookEntry.recipe_book_id == book_id,
+            RecipeBookEntry.recipe_id == payload.recipe_id,
+        )
+        .first()
+    )
+    if duplicate:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Recipe already exists in this book")
+
+    existing_entries = (
+        db.query(RecipeBookEntry)
+        .filter(RecipeBookEntry.recipe_book_id == book_id)
+        .order_by(RecipeBookEntry.position.asc())
+        .all()
+    )
+    next_position = len(existing_entries) + 1
+    target_position = payload.position if payload.position else next_position
+    target_position = max(1, min(target_position, next_position))
+
+    for entry in reversed(existing_entries):
+        if entry.position >= target_position:
+            entry.position += 1
+
+    db.add(
+        RecipeBookEntry(
+            recipe_book_id=book_id,
+            recipe_id=payload.recipe_id,
+            position=target_position,
+        )
+    )
+    db.commit()
+    db.refresh(book)
+    return _to_recipe_book_detail_out(book)
+
+
+@router.delete("/recipe-books/{book_id}/recipes/{recipe_id}", response_model=RecipeBookDetailOut)
+def remove_recipe_from_recipe_book(
+    book_id: int,
+    recipe_id: int,
+    creator_id: int = Query(..., ge=1),
+    db: Session = Depends(get_db),
+) -> RecipeBookDetailOut:
+    book = _get_recipe_book_or_404(db, book_id)
+    _ensure_book_owner(book, creator_id)
+
+    entry = (
+        db.query(RecipeBookEntry)
+        .filter(
+            RecipeBookEntry.recipe_book_id == book_id,
+            RecipeBookEntry.recipe_id == recipe_id,
+        )
+        .first()
+    )
+    if not entry:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Recipe entry not found in this book")
+
+    removed_position = entry.position
+    db.delete(entry)
+    db.flush()
+
+    trailing_entries = (
+        db.query(RecipeBookEntry)
+        .filter(
+            RecipeBookEntry.recipe_book_id == book_id,
+            RecipeBookEntry.position > removed_position,
+        )
+        .all()
+    )
+    for item in trailing_entries:
+        item.position -= 1
+
+    db.commit()
+    db.refresh(book)
+    return _to_recipe_book_detail_out(book)
+
+
+@router.patch("/recipe-books/{book_id}/reorder", response_model=RecipeBookDetailOut)
+def reorder_recipe_book_recipes(
+    book_id: int,
+    payload: RecipeBookReorderIn,
+    db: Session = Depends(get_db),
+) -> RecipeBookDetailOut:
+    book = _get_recipe_book_or_404(db, book_id)
+    _ensure_book_owner(book, payload.creator_id)
+
+    if len(set(payload.recipe_ids)) != len(payload.recipe_ids):
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="recipe_ids cannot contain duplicates")
+
+    entries = db.query(RecipeBookEntry).filter(RecipeBookEntry.recipe_book_id == book_id).all()
+    current_ids = {entry.recipe_id for entry in entries}
+    provided_ids = set(payload.recipe_ids)
+    if current_ids != provided_ids:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="recipe_ids must contain all recipes currently in the book",
+        )
+
+    entry_map = {entry.recipe_id: entry for entry in entries}
+    for position, recipe_id in enumerate(payload.recipe_ids, start=1):
+        entry_map[recipe_id].position = position
+
+    db.commit()
+    db.refresh(book)
+    return _to_recipe_book_detail_out(book)
+
+
+@router.post("/recipe-books/{book_id}/save", response_model=RecipeBookSaveOut)
+def save_recipe_book(
+    book_id: int,
+    payload: RecipeBookSaveIn,
+    db: Session = Depends(get_db),
+) -> RecipeBookSaveOut:
+    book = _get_recipe_book_or_404(db, book_id)
+
+    user = db.query(User).filter(User.id == payload.user_id).first()
+    if not user:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
+
+    existing = (
+        db.query(SavedRecipeBook)
+        .filter(
+            SavedRecipeBook.recipe_book_id == book_id,
+            SavedRecipeBook.user_id == payload.user_id,
+        )
+        .first()
+    )
+
+    if existing:
+        db.delete(existing)
+        book.saves_count = max(0, book.saves_count - 1)
+        message = "Recipe book unsaved"
+    else:
+        db.add(SavedRecipeBook(recipe_book_id=book_id, user_id=payload.user_id))
+        book.saves_count += 1
+        message = "Recipe book saved"
+
+    db.commit()
+    db.refresh(book)
+    return RecipeBookSaveOut(
+        recipe_book_id=book.id,
+        saves_count=book.saves_count,
+        message=message,
+    )
+
+
+@router.post("/recipe-books/{book_id}/like", response_model=RecipeBookLikeOut)
+def like_recipe_book(book_id: int, db: Session = Depends(get_db)) -> RecipeBookLikeOut:
+    book = _get_recipe_book_or_404(db, book_id)
+    book.likes_count += 1
+    db.commit()
+    db.refresh(book)
+    return RecipeBookLikeOut(
+        recipe_book_id=book.id,
+        likes_count=book.likes_count,
+        message="Recipe book liked",
+    )
+
+
+@router.get("/recipe-books/{book_id}/recipes/{recipe_id}/cooking-mode", response_model=CookingModeOut)
+def get_recipe_book_cooking_mode(book_id: int, recipe_id: int, db: Session = Depends(get_db)) -> CookingModeOut:
+    entry = (
+        db.query(RecipeBookEntry)
+        .filter(
+            RecipeBookEntry.recipe_book_id == book_id,
+            RecipeBookEntry.recipe_id == recipe_id,
+        )
+        .first()
+    )
+    if not entry or not entry.recipe:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Recipe not found in this book")
+
+    recipe = entry.recipe
+    return CookingModeOut(
+        steps=recipe.steps or [],
+        prep_time=recipe.prep_time,
+        cook_time=recipe.cook_time,
+        serving_size=recipe.serving_size,
+    )
 
 
 @router.post("/menu-builder", response_model=MenuBuilderOut)

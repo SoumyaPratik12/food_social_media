@@ -1,7 +1,8 @@
 import { Navigate, Route, Routes } from "react-router-dom";
 import CookingModePage from "./pages/CookingModePage";
 import Home from "./pages/Home";
-import MenuBuilderPage from "./pages/MenuBuilderPage";
+import RecipeBookDetail from "./pages/RecipeBookDetail";
+import RecipeBooks from "./pages/RecipeBooks";
 import RecipeDetail from "./pages/RecipeDetail";
 import RouteScrollReset from "./components/RouteScrollReset";
 import ScrollControls from "./components/ScrollControls";
@@ -16,7 +17,9 @@ export default function App() {
         <Route path="/" element={<Home />} />
         <Route path="/ingredients" element={<Navigate to="/" replace />} />
         <Route path="/search" element={<Navigate to="/" replace />} />
-        <Route path="/menu-builder" element={<MenuBuilderPage />} />
+        <Route path="/recipe-books" element={<RecipeBooks />} />
+        <Route path="/recipe-books/:id" element={<RecipeBookDetail />} />
+        <Route path="/menu-builder" element={<Navigate to="/recipe-books" replace />} />
         <Route path="/recipes/:id" element={<RecipeDetail />} />
         <Route path="/recipes/:id/cooking-mode" element={<CookingModePage />} />
         <Route path="*" element={<Navigate to="/" replace />} />

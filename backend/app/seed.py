@@ -2,7 +2,7 @@ from sqlalchemy import inspect, text
 from sqlalchemy.orm import Session
 
 from app.database import Base
-from app.mvp_models import Recipe, User
+from app.mvp_models import Recipe, RecipeBook, RecipeBookEntry, SavedRecipeBook, User
 
 REGIONAL_CUISINES = {
     "North Indian",
@@ -60,6 +60,9 @@ def ensure_structured_recipe_schema(db: Session) -> None:
     if required_columns.issubset(existing_columns):
         return
 
+    db.execute(text("DROP TABLE IF EXISTS mvp_saved_recipe_books"))
+    db.execute(text("DROP TABLE IF EXISTS mvp_recipe_book_entries"))
+    db.execute(text("DROP TABLE IF EXISTS mvp_recipe_books"))
     db.execute(text("DROP TABLE IF EXISTS mvp_recipes"))
     db.execute(text("DROP TABLE IF EXISTS mvp_users"))
     db.commit()
@@ -386,6 +389,7 @@ def seed_demo_data(db: Session) -> None:
 
     if len(existing_recipes) >= 10:
         if all(recipe.cuisine_type in REGIONAL_CUISINES for recipe in existing_recipes):
+            _seed_recipe_books(db, users)
             return
 
     if existing_recipes:
@@ -394,4 +398,87 @@ def seed_demo_data(db: Session) -> None:
 
     demo_recipes = _regional_seed_data([users[0].id, users[1].id, users[2].id])
     db.add_all(demo_recipes)
+    db.commit()
+
+    _seed_recipe_books(db, users)
+
+
+def _seed_recipe_books(db: Session, users: list[User]) -> None:
+    existing_books = db.query(RecipeBook).all()
+    if existing_books:
+        return
+
+    recipes = db.query(Recipe).all()
+    recipes_by_title = {recipe.title.strip().lower(): recipe for recipe in recipes}
+
+    book_specs = [
+        {
+            "creator_id": users[0].id,
+            "title": "10 Quick Indian Breakfasts",
+            "description": "Curated quick recipes to start mornings with regional Indian flavors.",
+            "cuisine_or_theme": "Indian Breakfast",
+            "cover_image_path": "/dish-images/masala-dosa-ai-hq.jpg",
+            "recipe_titles": ["Masala Dosa", "Ragi Idli", "Paneer Tikka Platter"],
+        },
+        {
+            "creator_id": users[1].id,
+            "title": "Traditional Festival Sweets",
+            "description": "Classic festive desserts from different regions of India.",
+            "cuisine_or_theme": "Festival Desserts",
+            "cover_image_path": "/dish-images/mishti-doi-ai-hq.jpg",
+            "recipe_titles": ["Shahi Tukda", "Mishti Doi", "Sandesh", "Chak-Hao Kheer"],
+        },
+        {
+            "creator_id": users[2].id,
+            "title": "Regional Dinner Classics",
+            "description": "Famous Indian dinner dishes featuring authentic techniques and ingredients.",
+            "cuisine_or_theme": "Regional Indian",
+            "cover_image_path": "/dish-images/undhiyu-ai-hq.jpg",
+            "recipe_titles": ["Kashmiri Dum Aloo", "Undhiyu", "Chettinad Vegetable Kurma"],
+        },
+        {
+            "creator_id": users[0].id,
+            "title": "High Protein Gym Meals",
+            "description": "Balanced meal ideas with practical prep and portion-friendly recipes.",
+            "cuisine_or_theme": "Gym Diet",
+            "cover_image_path": "/dish-images/millet-dal-bafla-ai-hq.jpg",
+            "recipe_titles": ["Millet Dal Bafla Bowl", "Ragi Idli", "Paneer Tikka Platter"],
+        },
+    ]
+
+    for spec in book_specs:
+        book = RecipeBook(
+            creator_id=spec["creator_id"],
+            title=spec["title"],
+            description=spec["description"],
+            cuisine_or_theme=spec["cuisine_or_theme"],
+            cover_image_path=spec["cover_image_path"],
+            likes_count=0,
+            saves_count=0,
+        )
+        db.add(book)
+        db.flush()
+
+        position = 1
+        for title in spec["recipe_titles"]:
+            recipe = recipes_by_title.get(title.strip().lower())
+            if not recipe:
+                continue
+            db.add(
+                RecipeBookEntry(
+                    recipe_book_id=book.id,
+                    recipe_id=recipe.id,
+                    position=position,
+                )
+            )
+            position += 1
+
+    db.flush()
+    books = db.query(RecipeBook).all()
+    for index, book in enumerate(books):
+        if index >= len(users):
+            break
+        db.add(SavedRecipeBook(recipe_book_id=book.id, user_id=users[index].id))
+        book.saves_count += 1
+
     db.commit()
