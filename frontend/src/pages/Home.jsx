@@ -222,234 +222,234 @@ export default function Home() {
     };
   }, [stateWiseDishes]);
 
-  const scrollLatestByPage = (direction) => {
-    const scroller = latestScrollerRef.current;
-    if (!scroller) return;
+const scrollLatestByPage = (direction) => {
+  const scroller = latestScrollerRef.current;
+  if (!scroller) return;
 
-    scroller.scrollBy({
-      left: direction * scroller.clientWidth * 0.85,
-      behavior: "smooth",
-    });
-  };
+  scroller.scrollBy({
+    left: direction * scroller.clientWidth * 0.85,
+    behavior: "smooth",
+  });
+};
 
-  const scrollStateByPage = (direction) => {
-    const scroller = stateScrollerRef.current;
-    if (!scroller) return;
+const scrollStateByPage = (direction) => {
+  const scroller = stateScrollerRef.current;
+  if (!scroller) return;
 
-    scroller.scrollBy({
-      left: direction * scroller.clientWidth * 0.85,
-      behavior: "smooth",
-    });
-  };
+  scroller.scrollBy({
+    left: direction * scroller.clientWidth * 0.85,
+    behavior: "smooth",
+  });
+};
 
-  return (
-    <>
-      <Navbar />
-      <main className="app-container relative page-section">
-        <div className="pointer-events-none absolute -left-52 top-24 hidden xl:block">
-          <img
-            src="/dish-images/masala-dosa-ai-hq.jpg"
-            alt=""
-            className="h-[420px] w-[280px] rounded-3xl object-cover opacity-10"
-          />
-        </div>
-        <div className="pointer-events-none absolute -right-52 top-[460px] hidden xl:block">
-          <img
-            src="/dish-images/kashmiri-dum-aloo-ai-hq.jpg"
-            alt=""
-            className="h-[420px] w-[280px] rounded-3xl object-cover opacity-10"
-          />
-        </div>
+return (
+  <>
+    <Navbar />
+    <main className="app-container relative page-section">
+      <div className="pointer-events-none absolute -left-52 top-24 hidden xl:block">
+        <img
+          src="/dish-images/masala-dosa-ai-hq.jpg"
+          alt=""
+          className="h-[420px] w-[280px] rounded-3xl object-cover opacity-10"
+        />
+      </div>
+      <div className="pointer-events-none absolute -right-52 top-[460px] hidden xl:block">
+        <img
+          src="/dish-images/kashmiri-dum-aloo-ai-hq.jpg"
+          alt=""
+          className="h-[420px] w-[280px] rounded-3xl object-cover opacity-10"
+        />
+      </div>
 
-        <div className="relative z-10 space-y-8">
-          <header className="mx-auto max-w-4xl text-center">
-            <h1 className="text-3xl font-semibold text-slate-900 sm:text-4xl">"Discover Recipes and Discover Taste"</h1>
-          </header>
+      <div className="relative z-10 space-y-8">
+        <header className="mx-auto max-w-4xl text-center">
+          <h1 className="text-3xl font-semibold text-slate-900 sm:text-4xl">"Discover Recipes and Discover Taste"</h1>
+        </header>
 
-          <section className="space-y-3">
-            <div className="space-y-1">
-              <h2 className="section-title">Dish of the Day</h2>
-              <p className="text-sm text-slate-600">
-                Changes daily based on trending picks, new additions, and state-wise relevance.
+        <section className="space-y-3">
+          <div className="space-y-1">
+            <h2 className="section-title">Dish of the Day</h2>
+            <p className="text-sm text-slate-600">
+              Changes daily based on trending picks, new additions, and state-wise relevance.
+            </p>
+          </div>
+          <FeaturedRecipe recipe={featured} />
+        </section>
+
+        <section className="space-y-4">
+          <h2 className="section-title">Famous Regional Dishes</h2>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+            {regionalDishes.map((item) => {
+              const cardContent = (
+                <>
+                  <img
+                    src={item.image}
+                    alt={item.title}
+                    className="h-40 w-full object-cover"
+                    onError={(event) => {
+                      event.currentTarget.src = "/dish-images/default.jpg";
+                    }}
+                  />
+                  <div className="space-y-1 p-3">
+                    <p className="text-xs font-medium text-slate-500">{item.region}</p>
+                    <p className="text-sm font-semibold text-slate-900">{item.title}</p>
+                  </div>
+                </>
+              );
+
+              if (item.id) {
+                return (
+                  <Link key={item.region} to={`/recipes/${item.id}`} className="card overflow-hidden">
+                    {cardContent}
+                  </Link>
+                );
+              }
+
+              return (
+                <article key={item.region} className="card overflow-hidden">
+                  {cardContent}
+                </article>
+              );
+            })}
+          </div>
+        </section>
+
+        <section className="space-y-4">
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <h2 className="section-title">State-wise Dishes of India</h2>
+              <p className="mt-1 text-sm text-slate-600">
+                Popular dishes mapped to Indian states across different regions.
               </p>
             </div>
-            <FeaturedRecipe recipe={featured} />
-          </section>
-
-          <section className="space-y-4">
-            <h2 className="section-title">Famous Regional Dishes</h2>
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-              {regionalDishes.map((item) => {
-                const cardContent = (
-                  <>
-                    <img
-                      src={item.image}
-                      alt={item.title}
-                      className="h-40 w-full object-cover"
-                      onError={(event) => {
-                        event.currentTarget.src = "/dish-images/default.jpg";
-                      }}
-                    />
-                    <div className="space-y-1 p-3">
-                      <p className="text-xs font-medium text-slate-500">{item.region}</p>
-                      <p className="text-sm font-semibold text-slate-900">{item.title}</p>
-                    </div>
-                  </>
-                );
-
-                if (item.id) {
-                  return (
-                    <Link key={item.region} to={`/recipes/${item.id}`} className="card overflow-hidden">
-                      {cardContent}
-                    </Link>
-                  );
-                }
-
-                return (
-                  <article key={item.region} className="card overflow-hidden">
-                    {cardContent}
-                  </article>
-                );
-              })}
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => scrollStateByPage(-1)}
+                disabled={!canScrollStateLeft}
+                className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-slate-300 bg-white text-xl text-slate-700 shadow-sm disabled:opacity-40"
+                aria-label="Scroll state dishes left"
+              >
+                ‹
+              </button>
+              <button
+                type="button"
+                onClick={() => scrollStateByPage(1)}
+                disabled={!canScrollStateRight}
+                className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-slate-300 bg-white text-xl text-slate-700 shadow-sm disabled:opacity-40"
+                aria-label="Scroll state dishes right"
+              >
+                ›
+              </button>
             </div>
-          </section>
+          </div>
+          <div
+            ref={stateScrollerRef}
+            onScroll={() => {
+              const scroller = stateScrollerRef.current;
+              if (!scroller) return;
+              const maxScrollLeft = scroller.scrollWidth - scroller.clientWidth;
+              setCanScrollStateLeft(scroller.scrollLeft > 8);
+              setCanScrollStateRight(maxScrollLeft - scroller.scrollLeft > 8);
+            }}
+            className="hide-scrollbar flex snap-x snap-mandatory gap-4 overflow-x-auto pb-2 scroll-smooth"
+          >
+            {stateWiseDishes.map((item) => {
+              const cardContent = (
+                <>
+                  <img
+                    src={item.image}
+                    alt={item.title}
+                    className="h-40 w-full object-cover"
+                    onError={(event) => {
+                      event.currentTarget.src = "/dish-images/default.jpg";
+                    }}
+                  />
+                  <div className="space-y-1 p-3">
+                    <p className="text-xs font-medium text-slate-500">{item.state}</p>
+                    <p className="text-sm font-semibold text-slate-900">{item.title}</p>
+                  </div>
+                </>
+              );
 
-          <section className="space-y-4">
-            <div className="flex items-center justify-between gap-3">
-              <div>
-                <h2 className="section-title">State-wise Dishes of India</h2>
-                <p className="mt-1 text-sm text-slate-600">
-                  Popular dishes mapped to Indian states across different regions.
-                </p>
-              </div>
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => scrollStateByPage(-1)}
-                  disabled={!canScrollStateLeft}
-                  className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-slate-300 bg-white text-xl text-slate-700 shadow-sm disabled:opacity-40"
-                  aria-label="Scroll state dishes left"
-                >
-                  ‹
-                </button>
-                <button
-                  type="button"
-                  onClick={() => scrollStateByPage(1)}
-                  disabled={!canScrollStateRight}
-                  className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-slate-300 bg-white text-xl text-slate-700 shadow-sm disabled:opacity-40"
-                  aria-label="Scroll state dishes right"
-                >
-                  ›
-                </button>
-              </div>
-            </div>
-            <div
-              ref={stateScrollerRef}
-              onScroll={() => {
-                const scroller = stateScrollerRef.current;
-                if (!scroller) return;
-                const maxScrollLeft = scroller.scrollWidth - scroller.clientWidth;
-                setCanScrollStateLeft(scroller.scrollLeft > 8);
-                setCanScrollStateRight(maxScrollLeft - scroller.scrollLeft > 8);
-              }}
-              className="hide-scrollbar flex snap-x snap-mandatory gap-4 overflow-x-auto pb-2 scroll-smooth"
-            >
-              {stateWiseDishes.map((item) => {
-                const cardContent = (
-                  <>
-                    <img
-                      src={item.image}
-                      alt={item.title}
-                      className="h-40 w-full object-cover"
-                      onError={(event) => {
-                        event.currentTarget.src = "/dish-images/default.jpg";
-                      }}
-                    />
-                    <div className="space-y-1 p-3">
-                      <p className="text-xs font-medium text-slate-500">{item.state}</p>
-                      <p className="text-sm font-semibold text-slate-900">{item.title}</p>
-                    </div>
-                  </>
-                );
-
-                if (item.id) {
-                  return (
-                    <Link
-                      key={`${item.state}-${item.title}`}
-                      to={`/recipes/${item.id}`}
-                      className="card w-[88%] shrink-0 snap-start overflow-hidden sm:w-[48%] lg:w-[24%]"
-                    >
-                      {cardContent}
-                    </Link>
-                  );
-                }
-
+              if (item.id) {
                 return (
-                  <article
+                  <Link
                     key={`${item.state}-${item.title}`}
+                    to={`/recipes/${item.id}`}
                     className="card w-[88%] shrink-0 snap-start overflow-hidden sm:w-[48%] lg:w-[24%]"
                   >
                     {cardContent}
-                  </article>
+                  </Link>
                 );
-              })}
-            </div>
-          </section>
+              }
 
-          <section id="latest-recipes" className="space-y-4">
-            <div className="flex items-center justify-between gap-3">
-              <h2 className="section-title">Latest Recipes</h2>
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => scrollLatestByPage(-1)}
-                  disabled={!canScrollLatestLeft}
-                  className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-slate-300 bg-white text-xl text-slate-700 shadow-sm disabled:opacity-40"
-                  aria-label="Scroll left"
+              return (
+                <article
+                  key={`${item.state}-${item.title}`}
+                  className="card w-[88%] shrink-0 snap-start overflow-hidden sm:w-[48%] lg:w-[24%]"
                 >
-                  ‹
-                </button>
-                <button
-                  type="button"
-                  onClick={() => scrollLatestByPage(1)}
-                  disabled={!canScrollLatestRight}
-                  className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-slate-300 bg-white text-xl text-slate-700 shadow-sm disabled:opacity-40"
-                  aria-label="Scroll right"
-                >
-                  ›
-                </button>
-              </div>
-            </div>
+                  {cardContent}
+                </article>
+              );
+            })}
+          </div>
+        </section>
 
-            {loading && <p className="text-sm text-slate-600">Loading recipes...</p>}
-            {error && <p className="text-sm text-red-600">{error}</p>}
-
-            {!loading && !error && (
-              <div
-                ref={latestScrollerRef}
-                onScroll={() => {
-                  const scroller = latestScrollerRef.current;
-                  if (!scroller) return;
-                  const maxScrollLeft = scroller.scrollWidth - scroller.clientWidth;
-                  setCanScrollLatestLeft(scroller.scrollLeft > 8);
-                  setCanScrollLatestRight(maxScrollLeft - scroller.scrollLeft > 8);
-                }}
-                className="hide-scrollbar flex snap-x snap-mandatory gap-4 overflow-x-auto pb-2 scroll-smooth"
+        <section id="latest-recipes" className="space-y-4">
+          <div className="flex items-center justify-between gap-3">
+            <h2 className="section-title">Latest Recipes</h2>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => scrollLatestByPage(-1)}
+                disabled={!canScrollLatestLeft}
+                className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-slate-300 bg-white text-xl text-slate-700 shadow-sm disabled:opacity-40"
+                aria-label="Scroll left"
               >
-                {latestRecipes.map((recipe) => (
-                  <div key={recipe.id} className="w-[88%] shrink-0 snap-start sm:w-[48%] lg:w-[24%]">
-                    <RecipeCard recipe={recipe} />
-                  </div>
-                ))}
-              </div>
-            )}
+                ‹
+              </button>
+              <button
+                type="button"
+                onClick={() => scrollLatestByPage(1)}
+                disabled={!canScrollLatestRight}
+                className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-slate-300 bg-white text-xl text-slate-700 shadow-sm disabled:opacity-40"
+                aria-label="Scroll right"
+              >
+                ›
+              </button>
+            </div>
+          </div>
 
-            {!loading && !error && latestRecipes.length === 0 && (
-              <p className="text-sm text-slate-600">No recipes found for selected filters.</p>
-            )}
-          </section>
-        </div>
-      </main>
-    </>
-  );
+          {loading && <p className="text-sm text-slate-600">Loading recipes...</p>}
+          {error && <p className="text-sm text-red-600">{error}</p>}
+
+          {!loading && !error && (
+            <div
+              ref={latestScrollerRef}
+              onScroll={() => {
+                const scroller = latestScrollerRef.current;
+                if (!scroller) return;
+                const maxScrollLeft = scroller.scrollWidth - scroller.clientWidth;
+                setCanScrollLatestLeft(scroller.scrollLeft > 8);
+                setCanScrollLatestRight(maxScrollLeft - scroller.scrollLeft > 8);
+              }}
+              className="hide-scrollbar flex snap-x snap-mandatory gap-4 overflow-x-auto pb-2 scroll-smooth"
+            >
+              {latestRecipes.map((recipe) => (
+                <div key={recipe.id} className="w-[88%] shrink-0 snap-start sm:w-[48%] lg:w-[24%]">
+                  <RecipeCard recipe={recipe} />
+                </div>
+              ))}
+            </div>
+          )}
+
+          {!loading && !error && latestRecipes.length === 0 && (
+            <p className="text-sm text-slate-600">No recipes found for selected filters.</p>
+          )}
+        </section>
+      </div>
+    </main>
+  </>
+);
 }

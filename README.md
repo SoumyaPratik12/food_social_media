@@ -159,3 +159,60 @@ CORS_ORIGINS=http://localhost:5180
 ```env
 VITE_API_URL=http://localhost:8010
 ```
+
+## Live Deployment (Docker)
+
+This repo now includes a production stack that runs:
+
+- Postgres
+- FastAPI backend
+- Frontend built with Vite and served by Nginx
+- Nginx reverse proxy from `/api/*` to backend
+
+### 1) Create production env file
+
+```powershell
+Copy-Item .env.production.example .env.production
+```
+
+Then update `.env.production` with:
+
+- strong `POSTGRES_PASSWORD`
+- your real frontend domain in `CORS_ORIGINS` (for example `https://app.yourdomain.com`)
+- `VITE_API_URL=/api` (recommended for single-domain deployment)
+
+### 2) Start production stack
+
+```powershell
+./scripts/prod-up.ps1
+```
+
+Linux/macOS:
+
+```bash
+./scripts/prod-up.sh
+```
+
+### 3) Verify
+
+- Frontend: `http://<server-ip-or-domain>/`
+- API health: `http://<server-ip-or-domain>/api/health`
+- API docs: `http://<server-ip-or-domain>/api/docs`
+
+### 4) Stop production stack
+
+```powershell
+./scripts/prod-down.ps1
+```
+
+Linux/macOS:
+
+```bash
+./scripts/prod-down.sh
+```
+
+### Notes for real internet hosting
+
+- Point your domain DNS to this server.
+- Put TLS (HTTPS) in front of this stack using your cloud load balancer or reverse proxy.
+- Keep `FRONTEND_PORT=80` unless you intentionally expose another host port.
